@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: glance
-          image: glanceapp/glance:latest
+          image: glanceapp/glance:latest@sha256:9dfb09470b207dcb67ac715994bdb1929374ba3f9c0d7df7462c24adf10fd073  # pinned 2026-11-28
           ports:
             - name: http
               containerPort: 8080

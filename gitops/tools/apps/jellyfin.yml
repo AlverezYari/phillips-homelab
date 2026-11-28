@@ -23,7 +23,8 @@ spec:
 
         image:
           repository: jellyfin/jellyfin
-          tag: latest
+          # pinned to the digest running on 2026-11-28; bump deliberately
+          tag: "latest@sha256:1694ff069f0c9dafb283c36765175606866769f5d72f2ed56b6a0f1be922fc37"
           pullPolicy: IfNotPresent
 
         nodeSelector:
