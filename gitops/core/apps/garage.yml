@@ -89,6 +89,13 @@ spec:
               secretKeyRef:
                 name: garage-secrets
                 key: admin_token
+        # The NCSA chart stops at 0.9.1 (Garage v2.1.0). v2.5+ cannot be downgraded.
+        image:
+          tag: v2.6.0
+        # Skip the recursive ownership pass on restart when the volume root is
+        # already correct; it took about 5 minutes on the data volume.
+        podSecurityContext:
+          fsGroupChangePolicy: OnRootMismatch
         deployment:
           kind: StatefulSet
           replicaCount: 1
