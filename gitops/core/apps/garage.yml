@@ -32,7 +32,6 @@ spec:
     helm:
       values: |-
         garage:
-          # Use custom TOML to include admin token for API access
           garageTomlString: |
             metadata_dir = "/mnt/meta"
             data_dir = "/mnt/data"
@@ -42,7 +41,6 @@ spec:
             consistency_mode = "consistent"
             compression_level = 1
             rpc_bind_addr = "[::]:3901"
-            rpc_secret = "__RPC_SECRET_REPLACE__"
             bootstrap_peers = []
 
             [kubernetes_discovery]
@@ -62,7 +60,6 @@ spec:
 
             [admin]
             api_bind_addr = "[::]:3903"
-            admin_token = "fedf959894dc2247837d4ae54783ac239e0aae4c7f6ba9e39ef094e5c0f3a2b1"
 
         persistence:
           enabled: true
@@ -80,6 +77,18 @@ spec:
             storageClass: "syno-iscsi-default"
             size: 150Gi
 
+        # rpc_secret and admin_token come from the environment, not the TOML.
+        environment:
+          - name: GARAGE_RPC_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: garage-secrets
+                key: rpc_secret
+          - name: GARAGE_ADMIN_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: garage-secrets
+                key: admin_token
         deployment:
           kind: StatefulSet
           replicaCount: 1
