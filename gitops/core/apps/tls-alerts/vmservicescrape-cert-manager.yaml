@@ -13,5 +13,5 @@ spec:
       app.kubernetes.io/name: cert-manager
       app.kubernetes.io/component: controller
   endpoints:
-    - port: tcp-prometheus-servicemonitor
+    - port: http-metrics  # renamed from tcp-prometheus-servicemonitor in cert-manager v1.21
       interval: 60s
