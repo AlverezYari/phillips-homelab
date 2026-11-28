@@ -1,12 +1,7 @@
-namespace: argocd
+# Bootstrap copy of the Argo CD install, applied by Talos extraManifests on a
+# fresh cluster. Built from the same kustomization Argo CD manages itself with,
+# so a re-apply is a no-op. Regenerate after every Argo CD upgrade:
+#   kubectl kustomize cluster/talos/omni/phillips-homelab/manifests/argocd-kustomized \
+#     > cluster/talos/omni/phillips-homelab/manifests/argocd-kustomized/final-argocd.yaml
 resources:
-  - https://raw.githubusercontent.com/argoproj/argo-cd/v2.7.2/manifests/install.yaml
-
-patches:
-  - patch: |-
-      - op: replace
-        path: /subjects/0/namespace
-        value: argocd
-    target:
-      kind: ClusterRoleBinding
-
+  - ../../../../../../gitops/core/apps/argocd
