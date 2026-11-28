@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:2026.10.3
+          image: cloudflare/cloudflared:2026.11.2
           args:
             - tunnel
             - --protocol

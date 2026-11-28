@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: atuin
-          image: ghcr.io/atuinsh/atuin:18.15.2
+          image: ghcr.io/atuinsh/atuin:18.25.1
           args: ["start"]
           ports:
             - name: http

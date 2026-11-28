@@ -25,7 +25,7 @@ spec:
         fsGroup: 65532
       containers:
         - name: ntfy
-          image: docker.io/binwiederhier/ntfy:v2.29.0  # built-in ?template=alertmanager (absent in 2.11)
+          image: docker.io/binwiederhier/ntfy:v2.38.2
           args: ["serve"]
           ports:
             - name: http

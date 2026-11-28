@@ -24,7 +24,7 @@ spec:
         kubernetes.io/hostname: homelab-04
       containers:
         - name: buildkit
-          image: moby/buildkit:v0.18.1
+          image: moby/buildkit:v0.35.1
           args:
             - --addr
             - tcp://0.0.0.0:1234
