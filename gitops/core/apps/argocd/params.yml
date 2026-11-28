@@ -4,6 +4,10 @@ metadata:
   name: argocd-cmd-params-cm
 data:
   server.insecure: "true"
+  # Managed-resources cache entries are rewritten only after they expire, so the
+  # UI briefly shows "cache: key is missing" for an app each time one lapses.
+  # Default is 1h.
+  controller.app.state.cache.expiration: "24h"
   server.x.frame.options: ""
   resource.exclusions: |-
     - apiGroups:
