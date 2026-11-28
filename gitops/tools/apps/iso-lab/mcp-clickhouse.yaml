@@ -10,7 +10,7 @@
 # Served at https://iso-mcp.phillips-homelab.net/mcp (LAN, shared tls-gateway), and in-cluster to the
 # LLM gateway (llm-gateway, LiteLLM: MCP server "iso") at mcp-clickhouse.iso-lab.svc.cluster.local, which
 # fronts it for the raw chat and Claude Code with per-key access.
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: iso-lab-mcp
