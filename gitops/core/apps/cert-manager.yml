@@ -1,0 +1,45 @@
+# cert-manager, adopted into gitops 2026-11-28. It was a hand-run `helm install`
+# (release cert-manager, chart v1.17.1) plus a kubectl patch that added the
+# dns01-recursive-nameservers flags. This pins the exact running version and
+# reproduces that patch as values, so the adoption sync changes nothing; version
+# bumps come in later PRs, one minor at a time.
+#
+# dns01RecursiveNameservers: DNS-01 propagation checks must go to public
+# resolvers. Pod DNS reaches Blocky, whose customDNS answers *.phillips-homelab.net
+# with the Gateway IP, so cert-manager would never see the _acme-challenge TXT.
+#
+# No resources-finalizer on purpose: deleting this Application must never cascade
+# into the CRDs, which would delete every Certificate in the cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  project: default
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    targetRevision: v1.17.1
+    helm:
+      releaseName: cert-manager
+      values: |
+        crds:
+          enabled: true
+          keep: true
+        extraArgs:
+          - --enable-gateway-api
+        dns01RecursiveNameservers: "1.1.1.1:53,8.8.8.8:53"
+        dns01RecursiveNameserversOnly: true
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - ServerSideDiff=true
