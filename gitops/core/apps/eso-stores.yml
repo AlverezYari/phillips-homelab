@@ -1,0 +1,20 @@
+# No resources-finalizer: deleting this Application must not delete the stores.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eso-stores
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+  project: default
+  source:
+    path: gitops/core/apps/eso-stores
+    repoURL: https://github.com/AlverezYari/phillips-homelab.git
+    targetRevision: main
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
