@@ -47,6 +47,15 @@ spec:
         ipv6:
           enabled: false
         kubeProxyReplacement: "true"
+        # Talos KubePrism. With kube-proxy replaced, agents must reach the API
+        # server without a ClusterIP.
+        k8sServiceHost: localhost
+        k8sServicePort: 7445
+        # One node at a time (chart default is 2 of 4).
+        updateStrategy:
+          type: RollingUpdate
+          rollingUpdate:
+            maxUnavailable: 1
         l7Proxy: true
         socketLB:
           enabled: false
