@@ -6,8 +6,8 @@ data:
   server.insecure: "true"
   # Managed-resources cache entries are rewritten only after they expire, so the
   # UI briefly shows "cache: key is missing" for an app each time one lapses.
-  # Default is 1h.
-  controller.app.state.cache.expiration: "24h"
+  # Default 1h; Argo caps this setting at 10h and ignores larger values.
+  controller.app.state.cache.expiration: "10h"
   server.x.frame.options: ""
   resource.exclusions: |-
     - apiGroups:
