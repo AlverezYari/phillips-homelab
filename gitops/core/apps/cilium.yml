@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: "https://helm.cilium.io/"
     chart: cilium
-    targetRevision: "1.17.10"
+    targetRevision: "1.18.17"
     helm:
       values: |-
         debug:
@@ -56,9 +56,17 @@ spec:
           type: RollingUpdate
           rollingUpdate:
             maxUnavailable: 1
+        envoy:
+          updateStrategy:
+            type: RollingUpdate
+            rollingUpdate:
+              maxUnavailable: 1
         l7Proxy: true
         socketLB:
           enabled: false
+        # 1.18 flipped this default to false; keep 1.17 behavior for the upgrade.
+        l2NeighDiscovery:
+          enabled: true
         l2announcements:
           enabled: true
           leaseDuration: 300s
