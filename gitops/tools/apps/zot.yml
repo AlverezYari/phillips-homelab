@@ -9,7 +9,7 @@ spec:
   source:
     repoURL: https://zotregistry.dev/helm-charts
     chart: zot
-    targetRevision: 0.1.112
+    targetRevision: 0.1.135
     helm:
       values: |
         replicaCount: 1
