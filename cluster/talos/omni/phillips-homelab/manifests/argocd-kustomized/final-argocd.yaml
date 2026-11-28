@@ -34667,7 +34667,7 @@ metadata:
 ---
 apiVersion: v1
 data:
-  controller.app.state.cache.expiration: 24h
+  controller.app.state.cache.expiration: 10h
   resource.exclusions: |-
     - apiGroups:
         - cilium.io
