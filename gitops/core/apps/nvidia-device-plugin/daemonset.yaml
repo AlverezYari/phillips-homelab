@@ -36,7 +36,7 @@ spec:
                     operator: Exists
       containers:
         - name: nvidia-device-plugin-ctr
-          image: nvcr.io/nvidia/k8s-device-plugin:v0.16.2
+          image: nvcr.io/nvidia/k8s-device-plugin:v0.20.2
           imagePullPolicy: IfNotPresent
           args:
             - --config-file=/etc/nvidia/k8s-device-plugin/config.yaml
