@@ -19,7 +19,6 @@ spec:
       - args:
         - --v=5
         - --csi-address=$(ADDRESS)
-        - --timeout=120s
         env:
         - name: ADDRESS
           value: /var/lib/csi/sockets/pluginproxy/csi.sock
@@ -44,7 +43,7 @@ spec:
         env:
         - name: CSI_ENDPOINT
           value: unix:///var/lib/csi/sockets/pluginproxy/csi.sock
-        image: synology/synology-csi:v1.3.1
+        image: ghcr.io/alverezyari/synology-csi:v1.2.0.2
         imagePullPolicy: IfNotPresent
         name: csi-plugin
         securityContext:
