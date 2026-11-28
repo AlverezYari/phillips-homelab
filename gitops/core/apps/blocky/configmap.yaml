@@ -22,11 +22,12 @@ data:
     #   mapping:
     #     home.lan: 192.168.1.1
 
-    # Ad-blocking configuration - Hagezi Pro (actively maintained 2025)
+    # Ad-blocking configuration - Hagezi Pro, wildcard format (raw GitHub;
+    # the old jsDelivr domains/ URL 403s and the domains/ dir no longer exists)
     blocking:
       denylists:
         ads:
-          - https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/domains/pro.txt
+          - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.txt
       clientGroupsBlock:
         default:
           - ads
