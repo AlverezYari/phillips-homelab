@@ -1,0 +1,25 @@
+# ESO ClusterSecretStores. Adopted into gitops 2026-11-28 (the `staging` store had
+# been hand-applied since 2025-03-29). Every ExternalSecret in the cluster goes
+# through it, so:
+#   - no resources-finalizer: deleting this Application must not delete the store
+#   - the store itself carries Prune=false and Delete=false
+# Sync wave runs after eso-operator (CRDs) and before the apps that consume it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eso-stores
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+  project: default
+  source:
+    path: gitops/core/apps/eso-stores
+    repoURL: https://github.com/AlverezYari/phillips-homelab.git
+    targetRevision: main
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
