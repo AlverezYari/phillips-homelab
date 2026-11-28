@@ -26,9 +26,11 @@ spec:
     - /spec/volumeClaimTemplates
 
   source:
-    repoURL: https://opensource.ncsa.illinois.edu/charts/
-    chart: garage
-    targetRevision: "0.9.1"
+    # Upstream chart from the Garage repo (chart 0.10.7 at v2.6.0). Bump the tag to
+    # upgrade; the chart version follows the Garage release.
+    repoURL: https://git.deuxfleurs.fr/Deuxfleurs/garage.git
+    path: script/helm/garage
+    targetRevision: v2.6.0
     helm:
       values: |-
         garage:
@@ -89,9 +91,7 @@ spec:
               secretKeyRef:
                 name: garage-secrets
                 key: admin_token
-        # The NCSA chart stops at 0.9.1 (Garage v2.1.0). v2.5+ cannot be downgraded.
-        image:
-          tag: v2.6.0
+        # Garage v2.5+ cannot be downgraded.
         # Skip the recursive ownership pass on restart when the volume root is
         # already correct; it took about 5 minutes on the data volume.
         podSecurityContext:
