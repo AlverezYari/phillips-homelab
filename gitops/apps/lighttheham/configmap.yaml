@@ -7,11 +7,12 @@ data:
   litestream.yml: |
     dbs:
       - path: /app/data/lighttheham.db
-        replicas:
-          - type: s3
-            bucket: lighttheham-litestream
-            path: db
-            endpoint: http://garage.garage.svc:3900
-            region: garage
-            force-path-style: true
-            sync-interval: 5s
+        # 0.5 (LTX) writes to a new prefix; the 0.3 replica under db/ is kept as-is.
+        replica:
+          type: s3
+          bucket: lighttheham-litestream
+          path: db-v5
+          endpoint: http://garage.garage.svc:3900
+          region: garage
+          force-path-style: true
+          sync-interval: 5s
