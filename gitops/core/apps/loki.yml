@@ -26,14 +26,21 @@ spec:
     namespace: monitoring
   project: default
   source:
-    repoURL: https://grafana.github.io/helm-charts
+    # OSS Loki chart moved to grafana-community on 2026-03-16; grafana/helm-charts
+    # now ships the Enterprise Logs chart under the same name.
+    repoURL: https://grafana-community.github.io/helm-charts
     chart: loki
-    targetRevision: 6.29.0
+    targetRevision: 21.6.4
     helm:
       values: |
         deploymentMode: SimpleScalable
 
         loki:
+          structuredConfig:
+            memberlist:
+              # Chart default is true. memberlist DNS only lists Ready pods, so on a
+              # cold start no pod can join and all would exit; keep Loki 3.4 behavior.
+              abort_if_cluster_join_fails: false
           commonConfig:
             replication_factor: 1
           schemaConfig:
@@ -113,8 +120,6 @@ spec:
               memory: 512Mi
               cpu: 200m
 
-        minio:
-          enabled: false
   syncPolicy:
     automated: {}
     syncOptions:
