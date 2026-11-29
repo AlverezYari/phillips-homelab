@@ -6,14 +6,10 @@ resources:
 - sandboxes-namespace.yaml
 - python-sandbox-template.yaml
 patches:
-# Replace and client-side diff, not server-side apply: v1.0 drops spec.conversion,
-# and SSA (including its dry-run diff) fails on the old webhook settings.
+# Replace, not server-side apply, for the CRDs.
 - target:
     kind: CustomResourceDefinition
   patch: |-
     - op: add
       path: /metadata/annotations/argocd.argoproj.io~1sync-options
       value: Replace=true
-    - op: add
-      path: /metadata/annotations/argocd.argoproj.io~1compare-options
-      value: ServerSideDiff=false
