@@ -2,18 +2,12 @@
 
 [kubernetes-sigs/agent-sandbox](https://github.com/kubernetes-sigs/agent-sandbox) —
 Sandbox CRD + controller for isolated, stateful, singleton workloads (AI agent
-runtimes). Pinned to **v0.5.0** (first release with `v1beta1` APIs).
+runtimes). Pinned to **v1.0.12** (`v1beta1` only, no conversion webhook).
 
 ## Layout
 
-- `upstream/manifest.yaml` — core release artifact (CRD `sandboxes.agents.x-k8s.io`,
-  namespace, RBAC, services). **Modified:** the controller Deployment is removed;
-  the `--extensions` variant in `upstream/extensions.yaml` is the one we run
-  (upstream applies the files sequentially so extensions wins; kustomize rejects
-  the duplicate).
-- `upstream/extensions.yaml` — verbatim release artifact: SandboxTemplate /
-  SandboxClaim / SandboxWarmPool CRDs + the controller Deployment with
-  `--extensions`.
+- `upstream/sandbox-with-extensions.yaml` — verbatim release artifact: all four CRDs,
+  namespace, RBAC, service and the controller Deployment with `--extensions`.
 - `gvisor-runtimeclass.yaml` — `runsc` RuntimeClass, scheduled to homelab-04.
   Inert until the `siderolabs/gvisor` system extension is on that node.
 - `sandboxes-namespace.yaml`, `python-sandbox-template.yaml` — a `sandboxes`
@@ -22,10 +16,11 @@ runtimes). Pinned to **v0.5.0** (first release with `v1beta1` APIs).
 
 ## Upgrading
 
-1. Download `manifest.yaml` and `extensions.yaml` from the new release tag.
-2. Re-vendor into `upstream/`, re-applying the two local modifications
-   (drop the Deployment from manifest.yaml; keep the header comments).
-3. `kubectl kustomize gitops/tools/apps/agent-sandbox | kubectl apply --dry-run=server -f -`
+1. Download `sandbox-with-extensions.yaml` from the new release tag into `upstream/`,
+   keeping the header comment.
+2. `kubectl kustomize gitops/tools/apps/agent-sandbox | kubectl apply --dry-run=server -f -`
+
+CRDs sync with `Replace=true` (kustomization patch).
 
 ## gVisor isolation
 
