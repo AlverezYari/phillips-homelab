@@ -18,7 +18,7 @@ spec:
   source:
     repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
     chart: opentelemetry-collector
-    targetRevision: 0.156.0
+    targetRevision: 0.183.2
     helm:
       values: |
         # Gateway-style collector: single Deployment that apps ship OTLP to.
@@ -67,7 +67,7 @@ spec:
               limit_percentage: 80
               spike_limit_percentage: 25
           exporters:
-            otlp/tempo:
+            otlp_grpc/tempo:
               endpoint: tempo.monitoring.svc:4317
               tls:
                 insecure: true
@@ -85,7 +85,7 @@ spec:
               traces:
                 receivers: [otlp]
                 processors: [memory_limiter, batch]
-                exporters: [otlp/tempo]
+                exporters: [otlp_grpc/tempo]
 
         # Expose OTLP via a ClusterIP service named `otel-collector`.
         service:
