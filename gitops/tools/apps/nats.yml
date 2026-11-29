@@ -13,7 +13,7 @@ spec:
   source:
     chart: nats
     repoURL: https://nats-io.github.io/k8s/helm/charts/
-    targetRevision: 2.12.11
+    targetRevision: 2.14.6
     helm:
       values: |
         config:
@@ -30,6 +30,9 @@ spec:
                 - user: loop
                   password: << $NATS_PASSWORD >>
         container:
+          # Chart 2.14.6 ships 2.14.6; the 2.15 upgrade guide wants >= 2.14.7 first.
+          image:
+            tag: 2.14.8-alpine
           env:
             NATS_PASSWORD:
               valueFrom:
