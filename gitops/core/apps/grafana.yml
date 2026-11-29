@@ -101,3 +101,6 @@ spec:
     automated: {}
     syncOptions:
       - CreateNamespace=true
+      # Without this, ignored fields are still applied on sync: the chart's
+      # regenerated admin password overwrote the grafana Secret.
+      - RespectIgnoreDifferences=true
