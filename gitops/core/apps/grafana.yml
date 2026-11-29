@@ -32,8 +32,9 @@ spec:
     - /metadata/annotations
   source:
     chart: grafana
-    repoURL: https://grafana.github.io/helm-charts
-    targetRevision: 8.10.4
+    # Moved to grafana-community on 2026-01-30 (grafana/helm-charts copy is deprecated).
+    repoURL: https://grafana-community.github.io/helm-charts
+    targetRevision: 14.6.1
     helm:
       values: |
         grafana.ini:
@@ -74,10 +75,9 @@ spec:
           annotations:
             tailscale.com/expose: "true"
             tailscale.com/hostname: grafana
-        # grafana-clickhouse-datasource for the iso-lab dashboards. 4.14.0 is the newest
-        # release that supports Grafana 11.5 (4.15.0+ require >= 11.6.0). Bump with Grafana.
+        # grafana-clickhouse-datasource for the iso-lab dashboards (4.24.0 needs Grafana >= 11.6).
         plugins:
-          - grafana-clickhouse-datasource 4.14.0
+          - grafana-clickhouse-datasource 4.24.0
         # iso_ro ClickHouse password (ExternalSecret grafana-iso-clickhouse, key
         # ISO_CLICKHOUSE_RO_PASSWORD), expanded by the iso-clickhouse datasource provisioning.
         # optional: a missing secret breaks that datasource, not Grafana's startup.
@@ -88,7 +88,7 @@ spec:
           dashboards:
             enabled: true
             label: grafana_dashboard
-            labelValue: true
+            labelValue: "true"
           # the grafana-datasources CM predates this but was never consumed;
           # datasources had been hand-created in the UI (and so couldn't get
           # the Loki X-Scope-OrgID header from git)
