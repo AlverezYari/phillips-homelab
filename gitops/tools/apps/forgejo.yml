@@ -15,7 +15,7 @@ spec:
   source:
     chart: forgejo
     repoURL: code.forgejo.org/forgejo-helm
-    targetRevision: 17.0.1
+    targetRevision: 17.3.3
     helm:
       values: |
         postgresql:
