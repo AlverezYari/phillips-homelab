@@ -11,7 +11,7 @@ spec:
   source:
     repoURL: https://helm.vector.dev
     chart: vector
-    targetRevision: 0.35.0
+    targetRevision: 0.62.1
     helm:
       values: |
         role: Agent
@@ -22,7 +22,6 @@ spec:
           api:
             enabled: true
             address: 0.0.0.0:8686
-            playground: false
 
           sources:
             kubernetes_logs:
