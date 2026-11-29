@@ -13,7 +13,7 @@ spec:
   source:
     chart: victoria-metrics-k8s-stack
     repoURL: https://victoriametrics.github.io/helm-charts/
-    targetRevision: 0.39.2
+    targetRevision: 0.99.1
     helm:
       values: |
         alertmanager:
@@ -127,6 +127,11 @@ spec:
               create: false
             kubeScheduler:
               create: false
+        # The chart moved VMSingle from 8429 to 8428 (0.4x+). Grafana datasources,
+        # iso-lab (METRICS_IMPORT_URL and its CNP) and miso-lab use 8429.
+        vmsingle:
+          spec:
+            port: "8429"
         vmagent:
           spec:
             # The operator's default CPU limit (200m) throttled vmagent in ~31% of CFS
