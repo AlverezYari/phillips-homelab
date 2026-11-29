@@ -13,12 +13,18 @@ spec:
   source:
     chart: nats
     repoURL: https://nats-io.github.io/k8s/helm/charts/
-    targetRevision: 2.14.6
+    targetRevision: 2.15.3
     helm:
       values: |
         config:
           jetstream:
             enabled: true
+            # 2.15 defaults to 1000 consumers per stream. LOOPS keeps one durable
+            # inbox consumer per loop spec (459 and growing); -1 keeps it unlimited.
+            # Remove before any downgrade to 2.14 (unknown field there).
+            merge:
+              limits:
+                default_max_consumers: -1
             fileStore:
               pvc:
                 enabled: true
@@ -30,9 +36,6 @@ spec:
                 - user: loop
                   password: << $NATS_PASSWORD >>
         container:
-          # Chart 2.14.6 ships 2.14.6; the 2.15 upgrade guide wants >= 2.14.7 first.
-          image:
-            tag: 2.14.8-alpine
           env:
             NATS_PASSWORD:
               valueFrom:
