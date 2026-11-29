@@ -134,6 +134,10 @@ spec:
             port: "8429"
         vmagent:
           spec:
+            # vmagent v1.157 limits a scrape to 16MiB by default; the kube-apiserver
+            # /metrics response is ~16.1MiB uncompressed.
+            extraArgs:
+              promscrape.maxScrapeSize: 64MiB
             # The operator's default CPU limit (200m) throttled vmagent in ~31% of CFS
             # periods (CPUThrottlingHigh since 2026-09-30) at ~0.05 cores average: scrape
             # bursts, not load. Keep the request, drop the CPU limit.
