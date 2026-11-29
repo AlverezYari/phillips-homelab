@@ -10,21 +10,18 @@ spec:
     server: https://kubernetes.default.svc
     namespace: monitoring
   project: default
-  # Same drift-ignore pattern as loki.yml: the chart re-renders ConfigMap
-  # data and template-checksum annotations on each sync.
+  # Template checksum annotations change on each render. ConfigMap data is NOT
+  # ignored: ignoring it froze the live config (Tempo 3 needs its new config).
   ignoreDifferences:
-  - group: ""
-    kind: ConfigMap
-    jsonPointers:
-    - /data
   - group: apps
     kind: StatefulSet
     jsonPointers:
     - /spec/template/metadata/annotations
   source:
-    repoURL: https://grafana.github.io/helm-charts
+    # Moved to grafana-community on 2026-01-30 (grafana/helm-charts copy is deprecated).
+    repoURL: https://grafana-community.github.io/helm-charts
     chart: tempo
-    targetRevision: 1.24.4
+    targetRevision: 3.2.1
     helm:
       values: |
         # grafana/tempo (single-binary). Reuses the existing
