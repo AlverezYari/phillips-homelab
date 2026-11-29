@@ -13,14 +13,16 @@ metadata:
   namespace: tychofleet
 data:
   litestream.yml: |
+    snapshot:
+      retention: 720h
     dbs:
       - path: /data/tychofleet.db
-        replicas:
-          - type: s3
-            bucket: tychofleet-backups
-            path: tychofleet.db
-            endpoint: http://garage.garage.svc:3900
-            region: garage
-            force-path-style: true
-            sync-interval: 10s
-            retention: 720h
+        # 0.5 (LTX) writes to a new prefix; the 0.3 replica under tychofleet.db/ is kept as-is.
+        replica:
+          type: s3
+          bucket: tychofleet-backups
+          path: tychofleet-v5.db
+          endpoint: http://garage.garage.svc:3900
+          region: garage
+          force-path-style: true
+          sync-interval: 10s
