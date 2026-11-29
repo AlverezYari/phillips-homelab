@@ -76,8 +76,9 @@ spec:
             tailscale.com/expose: "true"
             tailscale.com/hostname: grafana
         # grafana-clickhouse-datasource for the iso-lab dashboards (4.24.0 needs Grafana >= 11.6).
+        # Grafana 12+ preinstall syntax is id@version (a space is read as a plugin id).
         plugins:
-          - grafana-clickhouse-datasource 4.24.0
+          - grafana-clickhouse-datasource@4.24.0
         # iso_ro ClickHouse password (ExternalSecret grafana-iso-clickhouse, key
         # ISO_CLICKHOUSE_RO_PASSWORD), expanded by the iso-clickhouse datasource provisioning.
         # optional: a missing secret breaks that datasource, not Grafana's startup.
