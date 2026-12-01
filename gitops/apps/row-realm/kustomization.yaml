@@ -34,6 +34,6 @@ resources:
 # reverting that PR. The manifests name the images without tag or digest on purpose.
 images:
   - name: zot.phillips-homelab.net/row/realm
-    digest: sha256:0157504a9ea92d3cbc1518b1200f863dded225ec4596d203964d3f0ba51e7af7   # 2026-11-29 server bac3e7df, built by CI (release 16)
+    digest: sha256:320bdaf67136a4e3651568aeb066d097da86d8f2ee4e2dc3305c6b4e6bba9f65   # 2026-11-30 server 0220669c, built by CI (release 17)
   - name: zot.phillips-homelab.net/row/dist
     digest: sha256:0d0fc3582b52d3d5257ef0339aa1de9468939459b1f316e7e2beeb44eb88758a   # 2026-10-26 row-distro ca4422a
