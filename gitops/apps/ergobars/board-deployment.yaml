@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: board
-          image: zot.phillips-homelab.net/ergobars:board-d98d959
+          image: zot.phillips-homelab.net/ergobars:board-3c38648
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
