@@ -60,6 +60,13 @@ spec:
                       "defaultPolicy": [],
                       "anonymousPolicy": []
                     },
+                    "row-private/spell-record": {
+                      "policies": [
+                        { "users": ["row-ci"], "actions": ["read","create","update"] }
+                      ],
+                      "defaultPolicy": ["read"],
+                      "anonymousPolicy": []
+                    },
                     "row-private/client-build": {
                       "policies": [
                         { "users": ["row-ci"], "actions": ["read","create"] }
