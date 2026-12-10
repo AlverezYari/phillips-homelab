@@ -46,6 +46,12 @@ data:
   ROW_REALM_CONTROL: "/run/row/ctl/r3.sock"  # dir made 0700 by the init container
   # The activation set copied from today's live env (2026-10-22).
   ROW_REALM_FOREVER_NUMBERS: "1"
+  # The spell record (row-server #752; docs/spell-record.md there): the init container spell-record copies the
+  # pinned record image (kustomization.yaml images:) into the volume spell-record. The realm image names the record
+  # its commit was tested against (ROW_SPELLS_MANIFEST_SHA256) and refuses to start on any other; the build must be
+  # the record's (bin/row-release prepare refuses otherwise). Nothing is copied by hand.
+  ROW_SPELLS: "/spell-record/row-spells-71309"
+  ROW_SPELLS_BUILD: "71309"
   ROW_REALM_FOREVER_PLAYER_STATS: "expected"
   ROW_REALM_UDP: "1"   # the 20 Hz movement side channel; 0.1.1 keeps a UDP-only session alive
   ROW_REALM_TEST_ACCOUNTS: "ROWCMB*,ROWDEV"   # ROWDEV: Casey plays staged Worldpacks in private test instances (2026-10-29)
@@ -205,6 +211,27 @@ spec:
           volumeMounts:
             - name: run
               mountPath: /run/row
+        # The spell record (#752): the record image holds one folder, /row-spells-<build>/, on a Debian base (for sh
+        # and cp). Copied, not mounted as an image volume (not established on this cluster); the pod's pull secret
+        # reads it. Starting over in an emptied folder, so a second run in the same pod gives the same copy.
+        - name: spell-record
+          image: zot.phillips-homelab.net/row-private/spell-record   # tag: kustomization.yaml images:
+          command: ["sh", "-c", "rm -rf /spell-record/* && cp -R /row-spells-* /spell-record/ && ls -d /spell-record/row-spells-*"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: spell-record
+              mountPath: /spell-record
       containers:
         - name: row-realm
           image: zot.phillips-homelab.net/row/realm   # digest: kustomization.yaml images:
@@ -268,6 +295,9 @@ spec:
               mountPath: /run/row
             - name: tmp
               mountPath: /tmp
+            - name: spell-record
+              mountPath: /spell-record
+              readOnly: true
 
         - name: row-auth
           image: zot.phillips-homelab.net/row/realm
@@ -401,7 +431,74 @@ spec:
           emptyDir: {}
         - name: tmp
           emptyDir: {}
+        - name: spell-record     # the spell record, about 22 MB (#752)
+          emptyDir:
+            sizeLimit: 128Mi
         - name: tun
           hostPath:
             path: /dev/net/tun
             type: CharDevice
+
+# --- before every sync: can the pod's pull secret pull the pinned spell record? (row-server #752) -------------
+# An Argo CD PreSync hook: it runs before anything of this app is applied, with the realm pod's pull secret and the
+# same pinned record image (kustomization.yaml images:, newTag) as the init container spell-record. A pull that
+# cannot succeed fails this Job within activeDeadlineSeconds, which fails the sync BEFORE the StatefulSet changes:
+# the old realm pod keeps running (the StatefulSet deletes the old pod before it makes a new one, so a pull failure
+# inside the rollout would leave the realm down). Rollback after a failed hook: revert the release pull request.
+# Hooks run only with the sync strategy "hook" (Argo's default); the strategy "apply" (Apply only) skips them.
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: row-realm
+  name: row-realm3-record-pull
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: realm-record-pull
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: zot-row-pull
+      # The realm's own node preference (homelab-04, then homelab-03): the pull is tried where the realm runs.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["homelab-04"]
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["homelab-03"]
+      containers:
+        - name: spell-record
+          image: zot.phillips-homelab.net/row-private/spell-record   # tag: kustomization.yaml images:
+          # Always: the registry is asked with the pull secret even when this node already holds the image, so a
+          # missing or refused login fails here and not later inside the realm's rollout.
+          imagePullPolicy: Always
+          command: ["sh", "-c", "ls -d /row-spells-* && test -s /row-spells-*/MANIFEST.tsv"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
