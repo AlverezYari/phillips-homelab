@@ -30,11 +30,17 @@ resources:
   # - row-sim-pass-external-secret.yaml
   # - row-server-account-external-secret.yaml
 
-# THE image pins. A release PR changes the `digest:` of row/realm and nothing else: the realm,
-# auth, the init container, both sims and the login probe all take it from here. Rollback is
+# THE image pins. A release PR changes the `digest:` of row/realm and, when the spell record changed,
+# the `newTag:` of row-private/spell-record, nothing else (row-server's bin/row-release sets both): the
+# realm, auth, the init containers, both sims and the login probe all take them from here. Rollback is
 # reverting that PR. The manifests name the images without tag or digest on purpose.
+# The spell record is pinned by its content tag (b<build>-<16 hex of its files' list>, row-server #752):
+# CI publishes it once per record, the release tool requires that step green on the released commit,
+# and the realm refuses to start on any record but the one its image names.
 images:
   - name: zot.phillips-homelab.net/row/realm
-    digest: sha256:459a4413b6319e2c10768e74f64d1fa263f91dcefa379d8472f5b1d20505a52d   # 2026-12-03 server b6d470c5, built by CI (release 28)
+    digest: sha256:9a4e4f05e7a5b1d11660130d8a50f053d6832753271fe7086ca7b3a3350eb1b3   # 2026-12-09 server 29420097, built by CI (release 29)
+  - name: zot.phillips-homelab.net/row-private/spell-record
+    newTag: b71309-2081da975cf91580   # spell record build 71309, MANIFEST.tsv sha256 06f26b1c29c2 (row-server #752)
   - name: zot.phillips-homelab.net/row/dist
     digest: sha256:0d0fc3582b52d3d5257ef0339aa1de9468939459b1f316e7e2beeb44eb88758a   # 2026-10-26 row-distro ca4422a
