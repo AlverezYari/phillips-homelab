@@ -52,6 +52,11 @@ data:
   # the record's (bin/row-release prepare refuses otherwise). Nothing is copied by hand.
   ROW_SPELLS: "/spell-record/row-spells-71309"
   ROW_SPELLS_BUILD: "71309"
+  # The world seed (row-server #387; docs/world-seed.md there): the init container world-seed copies the pinned seed
+  # image (kustomization.yaml images:) into the volume world-seed. At start the realm adds, in one transaction, every
+  # world table its database lacks from it (an existing table is never touched), then logs either one INFO line
+  # "world content complete" or one ERROR line per table still missing, saying what a player loses.
+  ROW_WORLD_SEED: "/world-seed/row-world-seed"
   ROW_REALM_FOREVER_PLAYER_STATS: "expected"
   ROW_REALM_UDP: "1"   # the 20 Hz movement side channel; 0.1.1 keeps a UDP-only session alive
   ROW_REALM_TEST_ACCOUNTS: "ROWCMB*,ROWDEV"   # ROWDEV: Casey plays staged Worldpacks in private test instances (2026-10-29)
@@ -232,6 +237,26 @@ spec:
           volumeMounts:
             - name: spell-record
               mountPath: /spell-record
+        # The world seed (#387): one folder, /row-world-seed/ (MANIFEST.tsv and one .tsv per world table), on the
+        # record's Debian base. Copied the same way, into an emptied folder.
+        - name: world-seed
+          image: zot.phillips-homelab.net/row-private/world-seed   # tag: kustomization.yaml images:
+          command: ["sh", "-c", "rm -rf /world-seed/* && cp -R /row-world-seed /world-seed/ && test -s /world-seed/row-world-seed/MANIFEST.tsv"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: world-seed
+              mountPath: /world-seed
       containers:
         - name: row-realm
           image: zot.phillips-homelab.net/row/realm   # digest: kustomization.yaml images:
@@ -297,6 +322,9 @@ spec:
               mountPath: /tmp
             - name: spell-record
               mountPath: /spell-record
+              readOnly: true
+            - name: world-seed
+              mountPath: /world-seed
               readOnly: true
 
         - name: row-auth
@@ -434,12 +462,15 @@ spec:
         - name: spell-record     # the spell record, about 22 MB (#752)
           emptyDir:
             sizeLimit: 128Mi
+        - name: world-seed       # the world seed (#387): 94 MiB measured on row-server PR 756 (Dec 9 2026), room to grow
+          emptyDir:
+            sizeLimit: 256Mi
         - name: tun
           hostPath:
             path: /dev/net/tun
             type: CharDevice
 
-# --- before every sync: can the pod's pull secret pull the pinned spell record? (row-server #752) -------------
+# --- before every sync: can the pod's pull secret pull the pinned spell record and world seed? (#752, #387) ----
 # An Argo CD PreSync hook: it runs before anything of this app is applied, with the realm pod's pull secret and the
 # same pinned record image (kustomization.yaml images:, newTag) as the init container spell-record. A pull that
 # cannot succeed fails this Job within activeDeadlineSeconds, which fails the sync BEFORE the StatefulSet changes:
@@ -490,6 +521,23 @@ spec:
           # missing or refused login fails here and not later inside the realm's rollout.
           imagePullPolicy: Always
           command: ["sh", "-c", "ls -d /row-spells-* && test -s /row-spells-*/MANIFEST.tsv"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+        # The world seed (row-server #387), pulled the same way: a seed the pull secret cannot read fails the sync here.
+        - name: world-seed
+          image: zot.phillips-homelab.net/row-private/world-seed   # tag: kustomization.yaml images:
+          imagePullPolicy: Always
+          command: ["sh", "-c", "test -s /row-world-seed/MANIFEST.tsv"]
           resources:
             requests:
               cpu: 10m

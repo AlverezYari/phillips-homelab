@@ -19,7 +19,8 @@ resources:
   - nats.yaml
   - jobs/probe-login.yaml
   - monitoring.yaml
-  # The realm's registry login (zot user row-realm, 1Password item row-realm-zot): reads the spell record.
+  # The realm's registry login (zot user row-realm, 1Password item row-realm-zot): reads the spell record and the
+  # world seed.
   - zot-row-pull-external-secret.yaml
   # The other six secrets, from 1Password. OFF until every TODO(owner) in these files is filled in and
   # the 1Password values equal the hand-made Secrets that run today (see HANDOVER.md, step 5).
@@ -34,13 +35,17 @@ resources:
 # the `newTag:` of row-private/spell-record, nothing else (row-server's bin/row-release sets both): the
 # realm, auth, the init containers, both sims and the login probe all take them from here. Rollback is
 # reverting that PR. The manifests name the images without tag or digest on purpose.
+# The world seed is pinned the same way (a<12 hex of the AzerothCore commit>-<16 hex of its inputs>, row-server #387):
+# the release tool moves its `newTag:` when the released commit's sources give another.
 # The spell record is pinned by its content tag (b<build>-<16 hex of its files' list>, row-server #752):
 # CI publishes it once per record, the release tool requires that step green on the released commit,
 # and the realm refuses to start on any record but the one its image names.
 images:
   - name: zot.phillips-homelab.net/row/realm
-    digest: sha256:9a4e4f05e7a5b1d11660130d8a50f053d6832753271fe7086ca7b3a3350eb1b3   # 2026-12-09 server 29420097, built by CI (release 29)
+    digest: sha256:226c18a871ae2af316d321b14c35b2bd2ffdd9e5fbc0bf1be3f9146c07c3766f   # 2026-12-10 server 602ca407, built by CI (release 30)
   - name: zot.phillips-homelab.net/row-private/spell-record
     newTag: b71309-2081da975cf91580   # spell record build 71309, MANIFEST.tsv sha256 06f26b1c29c2 (row-server #752)
+  - name: zot.phillips-homelab.net/row-private/world-seed
+    newTag: af089543d9dfb-ad39a98cb698a30e   # 2026-12-10 world seed, server 602ca407 (release 30)
   - name: zot.phillips-homelab.net/row/dist
     digest: sha256:0d0fc3582b52d3d5257ef0339aa1de9468939459b1f316e7e2beeb44eb88758a   # 2026-10-26 row-distro ca4422a
