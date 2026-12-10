@@ -62,9 +62,10 @@ spec:
                     },
                     "row-private/spell-record": {
                       "policies": [
-                        { "users": ["row-ci"], "actions": ["read","create","update"] }
+                        { "users": ["row-ci"], "actions": ["read","create","update"] },
+                        { "users": ["row-realm"], "actions": ["read"] }
                       ],
-                      "defaultPolicy": ["read"],
+                      "defaultPolicy": [],
                       "anonymousPolicy": []
                     },
                     "row-private/client-build": {

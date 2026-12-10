@@ -19,10 +19,11 @@ resources:
   - nats.yaml
   - jobs/probe-login.yaml
   - monitoring.yaml
-  # The seven secrets, from 1Password. OFF until every TODO(owner) in these files is filled in and
+  # The realm's registry login (zot user row-realm, 1Password item row-realm-zot): reads the spell record.
+  - zot-row-pull-external-secret.yaml
+  # The other six secrets, from 1Password. OFF until every TODO(owner) in these files is filled in and
   # the 1Password values equal the hand-made Secrets that run today (see HANDOVER.md, step 5).
   # - row-ts-authkey-external-secret.yaml
-  # - zot-row-pull-external-secret.yaml
   # - row-dist-token-external-secret.yaml
   # - row-dist-upload-token-external-secret.yaml
   # - row-garage-backup-external-secret.yaml
