@@ -1,4 +1,6 @@
-# Dagger engine for CI (row-server#318). One engine, pinned to homelab-04,
+# Dagger engine for CI (row-server#318). One engine, pinned to homelab-05
+# (moved off homelab-04 on 2026-12-13: builds beside the live realm pushed its
+# tick p99 from ~50 ms to 150-300 ms),
 # reachable only from the `ci` namespace (gitops/tools/apps/ci/netpol.yaml).
 # Pipelines point the CLI at it with:
 #   _EXPERIMENTAL_DAGGER_RUNNER_HOST=tcp://dagger.dagger.svc.cluster.local:1234
@@ -9,7 +11,7 @@
 #
 # Cache: its own PVC (volumeClaimTemplate) with the engine's GC ceiling in
 # engine.json. The cap is soft: nvme-scratch (local-path) doesn't enforce PVC
-# size, and homelab-04's single NVMe is all EPHEMERAL (/var), so there is no
+# size, and the node's NVMe is all EPHEMERAL (/var), so there is no
 # room for a hard-capped Talos user volume without wiping /var. GC trims to
 # maxUsedSpace and also keeps 15% of the shared /var free for everyone else.
 apiVersion: argoproj.io/v1alpha1
@@ -38,13 +40,13 @@ spec:
             ref: registry.dagger.io/engine:v0.21.11
           port: 1234
           nodeSelector:
-            kubernetes.io/hostname: homelab-04
+            kubernetes.io/hostname: homelab-05
           priorityClassName: ci-batch
           # Builds run inside the engine, so this is the real CI compute fence
           # (pipeline pods in `ci` are mostly thin dagger CLI clients).
-          # Requests sized to homelab-04's free headroom (see ci/quota.yaml);
-          # the memory limit is kept modest because 04's limits are already
-          # ~180% overcommitted and Talos' OOM controller kills bystanders.
+          # Requests and limits are still the ones sized for homelab-04's free
+          # headroom beside the realm. homelab-05 does not host the realm:
+          # raise them once its size and other tenants are known.
           resources:
             requests:
               cpu: "1"

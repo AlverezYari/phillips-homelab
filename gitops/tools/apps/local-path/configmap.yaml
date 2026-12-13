@@ -1,6 +1,10 @@
-# nodePathMap lists ONLY homelab-04 (no DEFAULT_PATH_FOR_NON_LISTED_NODES):
-# nvme-scratch PVCs can bind nowhere else, by design. The backing path is a
-# Talos kubelet extraMount (cluster/talos/.../patches/local-path-mounts.yml).
+# nodePathMap lists ONLY homelab-04 and homelab-05 (no
+# DEFAULT_PATH_FOR_NON_LISTED_NODES): nvme-scratch PVCs can bind nowhere else,
+# by design. The backing path is a Talos kubelet extraMount
+# (cluster/talos/.../patches/local-path-mounts.yml), which each listed node
+# must have. homelab-05 is here for CI (the Dagger engine's cache and the
+# pipeline workspaces); a pod that uses nvme-scratch WITHOUT a node selector
+# can now land on either node.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -12,6 +16,10 @@ data:
       "nodePathMap": [
         {
           "node": "homelab-04",
+          "paths": ["/var/local-path-provisioner"]
+        },
+        {
+          "node": "homelab-05",
           "paths": ["/var/local-path-provisioner"]
         }
       ]
