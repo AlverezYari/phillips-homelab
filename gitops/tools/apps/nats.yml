@@ -61,6 +61,16 @@ spec:
                   secretKeyRef:
                     name: loop-secrets
                     key: NATS_PASSWORD
+            # Without explicit resources the namespace default (4Gi) applies and
+            # the rollout surge does not fit the loops quota.
+            merge:
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
   syncPolicy:
     automated:
       prune: true
