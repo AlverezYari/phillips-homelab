@@ -7,6 +7,12 @@
 # room for the realm to go Guaranteed; limits let builds burst into idle CPU.
 # Real build compute runs in the Dagger engine (namespace `dagger`), capped by
 # its own pod limits. Pods over quota fail to create; ci-batch never preempts.
+# 2026-12-14 (row-server#839): CI now runs on homelab-05. Every step and clone
+# pod carries the 2Gi / 1 CPU default limit below, so 12Gi / 8 CPU of limits
+# let only six pods exist; with three pipelines running, the next pipeline's
+# clone pods were refused and its workflows failed within seconds. Limits
+# raised to 24Gi / 16 CPU (twelve pods). Requests are unchanged: the pods
+# request 256Mi / 100m each, and the real compute is in the Dagger engine.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -16,8 +22,8 @@ spec:
   hard:
     requests.cpu: "2"
     requests.memory: 6Gi
-    limits.cpu: "8"
-    limits.memory: 12Gi
+    limits.cpu: "16"
+    limits.memory: 24Gi
     pods: "24"
     persistentvolumeclaims: "8"
     requests.storage: 100Gi

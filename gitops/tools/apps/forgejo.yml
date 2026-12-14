@@ -102,6 +102,14 @@ spec:
             api:
               DEFAULT_PAGING_NUM: 1000
               MAX_RESPONSE_ITEMS: 1000
+            # Woodpecker bakes the forge access token into every workflow when the
+            # pipeline is created and refreshes it only with under 30 minutes
+            # left, so with the 1 hour default a pipeline holds 30 to 60 minutes
+            # of token. row-server's realm-image stage starts after pr-check,
+            # and every time that took longer its clone failed with exit 128
+            # and the release was blocked (row-server#839). Four hours.
+            oauth2:
+              ACCESS_TOKEN_EXPIRATION_TIME: 14400
           additionalConfigFromEnvs:
             - name: GITEA__database__PASSWD
               valueFrom:
