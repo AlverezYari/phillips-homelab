@@ -1,4 +1,5 @@
-# Fast scratch on homelab-04's NVMe. Not precious: reclaimPolicy Delete,
+# Fast scratch on the NVMe of homelab-04 and homelab-05 (node-local: a volume
+# stays on the node where its first pod ran). Not precious: reclaimPolicy Delete,
 # loop durability comes from git push-per-iteration, not the PVC.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass

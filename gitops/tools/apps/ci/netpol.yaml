@@ -1,5 +1,5 @@
 # The Dagger engine is privileged and its TCP API is unauthenticated: anyone
-# who can reach :1234 can run privileged containers on homelab-04. Only
+# who can reach :1234 can run privileged containers on the engine's node (homelab-05). Only
 # Woodpecker pipeline pods in `ci` may connect.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

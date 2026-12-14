@@ -1,4 +1,6 @@
-# Hard ceiling on Woodpecker pipeline pods. Sized 2026-11-17 against
+# Hard ceiling on Woodpecker pipeline pods. NOTE 2026-12-13: CI moved to
+# homelab-05; the numbers below are unchanged and still the ones sized for
+# homelab-04, so they are conservative there. Sized 2026-11-17 against
 # homelab-04: 15.95 CPU / 59.9Gi allocatable, ~11 CPU / 35.5Gi already
 # requested (realm, row-sol, jellyfin, row-sims, row-bench, buildkit). CI
 # requests (2 CPU here + 1 for the Dagger engine) fit in the ~5 CPU left with

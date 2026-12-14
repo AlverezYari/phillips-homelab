@@ -2,9 +2,9 @@
 # Server + agent live in `woodpecker`; pipeline pods run in `ci`, which is
 # fenced by gitops/tools/apps/ci (quota, LimitRange, low PriorityClass).
 #
-# Pipeline pods land on homelab-04 two ways: the node selector below, and the
-# per-workflow workspace PVC on nvme-scratch, a local-path class that can only
-# bind on homelab-04. local-path is RWO-only, hence STORAGE_RWX=false (all
+# Pipeline pods land on homelab-05 (beside the Dagger engine, off the realm's
+# node) by the node selector below; their per-workflow workspace PVC on
+# nvme-scratch, a node-local class, then binds on that node. local-path is RWO-only, hence STORAGE_RWX=false (all
 # steps of a workflow share one node anyway).
 #
 # Secrets come from 1Password via woodpecker-secrets.yml; createAgentSecret is
@@ -64,7 +64,7 @@ spec:
             WOODPECKER_BACKEND_K8S_STORAGE_CLASS: nvme-scratch
             WOODPECKER_BACKEND_K8S_STORAGE_RWX: "false"
             WOODPECKER_BACKEND_K8S_VOLUME_SIZE: 10G
-            WOODPECKER_BACKEND_K8S_POD_NODE_SELECTOR: '{"kubernetes.io/hostname": "homelab-04"}'
+            WOODPECKER_BACKEND_K8S_POD_NODE_SELECTOR: '{"kubernetes.io/hostname": "homelab-05"}'
             WOODPECKER_BACKEND_K8S_PRIORITY_CLASS: ci-batch
             WOODPECKER_BACKEND_K8S_POD_LABELS: '{"app.kubernetes.io/part-of": "woodpecker-pipeline"}'
             # Steps may mount Secrets that exist in `ci` (backend_options.kubernetes.secrets).
