@@ -63,3 +63,26 @@ spec:
   # controller's NetworkPolicy)
   - toEntities:
     - world
+---
+# The RoW build pod (sandbox row-sol) may reach the realm's auth and world ports, for headless client probes.
+# Only that sandbox, only those two ports; the realm's own policy has the matching ingress rule.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: row-sol-to-realm
+  namespace: loops
+spec:
+  endpointSelector:
+    matchLabels:
+      agents.x-k8s.io/sandbox-name-hash: 7bb83678
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: row-realm
+        app.kubernetes.io/name: realm
+    toPorts:
+    - ports:
+      - port: "3729"
+        protocol: TCP
+      - port: "8099"
+        protocol: TCP
