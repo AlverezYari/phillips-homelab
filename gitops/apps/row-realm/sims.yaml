@@ -1,5 +1,8 @@
 # row-sims: the two sim holds (300 Orgrimmar night + 20 zeppelin), matching the desktop's two
-# `row-sim hold` processes (plan §1.7). Runs at 1 replica.
+# `row-sim hold` processes (plan §1.7).
+# OFF by default since Dec 21 2026 (replicas: 0): the crowd of 320 ran around the clock on the realm's node, the same
+# node that builds and tests. It is now a compute unit that is switched on for a measured run (scale tests, crowd
+# checks) and off again, with a CPU limit per hold so a run cannot take the node from CI.
 # podAffinity (required) pins them to the realm's node, since the game PVC is RWO and shared
 # read-only. Routes come from the PVC (/navmesh); ROW_SIM_PASS from Secret row-sim-pass.
 
@@ -11,7 +14,7 @@ metadata:
   labels:
     app.kubernetes.io/name: sims
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: sims
@@ -75,6 +78,7 @@ spec:
               cpu: "1"
               memory: 512Mi
             limits:
+              cpu: "2"
               memory: 1536Mi
           securityContext:
             readOnlyRootFilesystem: true
@@ -137,6 +141,7 @@ spec:
               cpu: "1"
               memory: 512Mi
             limits:
+              cpu: "2"
               memory: 1536Mi
           securityContext:
             readOnlyRootFilesystem: true
