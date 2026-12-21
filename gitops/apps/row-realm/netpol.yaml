@@ -75,6 +75,16 @@ spec:
         - ports:
             - port: "8099"
             - port: "3729"
+    # Headless client probes run by the RoW lead in the build pod (namespace loops, sandbox row-sol): world + auth only.
+    # A probe is the real client with no window, logged in as a sim account, used to check a change before it ships.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: loops
+            agents.x-k8s.io/sandbox-name-hash: 7bb83678
+      toPorts:
+        - ports:
+            - port: "8099"
+            - port: "3729"
     # vmagent scrapes realm + auth metrics.
     - fromEndpoints:
         - matchLabels:
