@@ -1,0 +1,21 @@
+# Tempo's own metrics (tempo_distributor_*, tempo_ingest_*, backend scheduler/worker).
+# The chart only ships a prometheus-operator ServiceMonitor, which this cluster
+# doesn't run. tempo-headless carries prometheus.io/service-monitor=false and is
+# excluded so the endpoint isn't scraped twice.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: tempo
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tempo
+      app.kubernetes.io/instance: tempo
+    matchExpressions:
+    - key: prometheus.io/service-monitor
+      operator: NotIn
+      values: ["false"]
+  endpoints:
+  - port: tempo-prom-metrics
+    path: /metrics
+    interval: 60s
