@@ -30,6 +30,8 @@ data:
   # The player-facing release (RELEASES.md): the login message of the day names it.
   ROW_RELEASE_VERSION: "0.3.1"
   ROW_REALM_ID: "3"
+  # The realm's own clock (server issue 1071): game time, resets and events follow this zone.
+  ROW_REALM_TIMEZONE: "America/Chicago"
   # The tailnet address of the sidecar's device `row-realm` and the pinned ClusterIP of svc row-realm.
   # A new tailnet device (lost row-realm3-ts-state) gets a new 100.x address: change it here.
   ROW_REALM_ADDRESS: "100.71.204.29:8099"        # the row-realm tailnet device's 100.x IP
