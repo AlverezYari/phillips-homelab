@@ -15,6 +15,10 @@ metadata:
     tailscale.com/expose: "true"
     tailscale.com/hostname: row-dev
     tailscale.com/proxy-class: row-dev
+    # Its own tag, not the operator's shared default, so the tailnet's access rules can name this one device and admit
+    # Casey alone. Those rules are not in this repo. The tag must exist there, owned by the operator's tag, BEFORE the
+    # first sync, or the device cannot register.
+    tailscale.com/tags: "tag:row-dev"
 spec:
   type: ClusterIP
   selector:

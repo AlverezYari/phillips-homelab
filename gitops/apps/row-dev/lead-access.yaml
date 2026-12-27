@@ -1,5 +1,5 @@
-# PROPOSED rights for the lead's account (publishers/row-coordinator), to run the dev realm without Casey.
-# Not in kustomization.yaml: merging this file grants nothing. Accept by adding it there; strike any block first.
+# Rights for the lead's account (publishers/row-coordinator), to run the dev realm without Casey, who approved all
+# three blocks on Dec 26. They exist from the first sync of row-dev, so that sync is Casey's.
 # Never here: Secrets, exec into the realm or the database, creating pods or jobs, anything in row-realm.
 
 # --- A. see, start, stop, and stage a revision ------------------------------------------------------------

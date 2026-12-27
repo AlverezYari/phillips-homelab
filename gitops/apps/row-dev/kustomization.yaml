@@ -13,8 +13,7 @@ resources:
   - front-door.yaml
   - realm.yaml
   - night-stop.yaml
-  # OFF: rights for the lead's row-coordinator account. Casey turns this on, whole or in part (three blocks in the file).
-  # - lead-access.yaml
+  - lead-access.yaml   # rights of the lead's row-coordinator account here
 
 # A separate pin from row-realm's, on purpose. row-server's bin/row-release edits only
 # apps/row-realm/kustomization.yaml, so a live release never moves this realm in the middle of a walk, and a tools

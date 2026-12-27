@@ -120,8 +120,8 @@ spec:
           volumeMounts:
             - name: world-seed
               mountPath: /world-seed
-        # The walker's account, made where the database lacks it (first start, and after each wipe). An ordinary
-        # player, no GM level. Also waits for Postgres: it fails and is retried.
+        # The walker's account, made where the database lacks it (first start, and after each wipe). GM level 2 on
+        # realm 9 only, for going straight to a marked spot (Casey, Dec 26). Also waits for Postgres: it fails and is retried.
         - name: account
           image: zot.phillips-homelab.net/row/realm
           command:
@@ -131,6 +131,7 @@ spec:
               if out=$(row-auth create-account "$WALK_USER" "$WALK_PASS" 2>&1); then echo "account made"
               elif [[ $out == *"already exists"* ]]; then echo "account is there"
               else echo "$out"; exit 1; fi
+              row-auth set-gm "$WALK_USER" 2 9
           env:
             - name: WALK_USER
               value: DEVWALK
