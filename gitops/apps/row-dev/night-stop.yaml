@@ -1,0 +1,83 @@
+# Stops the dev realm at 2:40 and again at 2:50 AM Central if someone left it running: nothing may load the cluster between 2:50 and
+# 3:40 AM, and the 3:00 AM nightly runs on this same node. Scales the two StatefulSets to 0; it can do nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: night-stop
+  namespace: row-dev
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: night-stop
+  namespace: row-dev
+rules:
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["row-dev-realm", "row-dev-stage"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    resourceNames: ["row-dev-realm", "row-dev-stage"]
+    verbs: ["get", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: night-stop
+  namespace: row-dev
+subjects:
+  - kind: ServiceAccount
+    name: night-stop
+    namespace: row-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: night-stop
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: night-stop
+  namespace: row-dev
+spec:
+  schedule: "40,50 2 * * *"   # twice: the second catches a failed first run or a late start
+  timeZone: America/Chicago
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: night-stop
+        spec:
+          serviceAccountName: night-stop
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: stop
+              image: alpine/k8s:1.35.4   # as failed-pod-reaper
+              env:
+                - { name: HOME, value: /tmp }
+              command: ["kubectl", "-n", "row-dev", "scale", "statefulset", "row-dev-realm", "row-dev-stage", "--replicas=0"]
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { cpu: 500m, memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: tmp
+              emptyDir: { sizeLimit: 64Mi }

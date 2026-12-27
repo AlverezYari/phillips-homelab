@@ -1,0 +1,101 @@
+# Rights for the lead's account (publishers/row-coordinator), to run the dev realm without Casey, who approved all
+# three blocks on Dec 26. They exist from the first sync of row-dev, so that sync is Casey's.
+# Never here: Secrets, exec into the realm or the database, creating pods or jobs, anything in row-realm.
+
+# --- A. see, start, stop, and stage a revision ------------------------------------------------------------
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: row-coordinator-run
+  namespace: row-dev
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events", "services", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    resourceNames: ["row-dev-realm", "row-dev-stage"]
+    verbs: ["get", "update", "patch"]
+  # The stage pod only: it holds the revisions volume and nothing else.
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    resourceNames: ["row-dev-stage-0"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: row-coordinator-run
+  namespace: row-dev
+subjects:
+  - kind: ServiceAccount
+    name: row-coordinator
+    namespace: publishers
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: row-coordinator-run
+---
+# --- B. wipe: delete the throwaway database and the revisions, by name ----------------------------------------
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: row-coordinator-wipe
+  namespace: row-dev
+rules:
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    resourceNames: ["row-dev-pg"]
+    verbs: ["delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    resourceNames: ["row-dev-revisions"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: row-coordinator-wipe
+  namespace: row-dev
+subjects:
+  - kind: ServiceAccount
+    name: row-coordinator
+    namespace: publishers
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: row-coordinator-wipe
+---
+# --- C. sync the Argo Application row-dev (needed after a wipe and to move the image pin) -----------------
+# KNOW: this is the wide one. `patch` also allows changing the Application's spec, and project `default` does not
+# limit where an Application may deploy. The account already holds the same right over row-realm.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: row-coordinator-row-dev
+  namespace: argocd
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    resourceNames: ["row-dev"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: row-coordinator-row-dev
+  namespace: argocd
+subjects:
+  - kind: ServiceAccount
+    name: row-coordinator
+    namespace: publishers
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: row-coordinator-row-dev

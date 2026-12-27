@@ -1,0 +1,71 @@
+# Edited ground on its way in: one folder per revision, /revisions/<content id>/. Node-local scratch, reclaim Delete,
+# no backup: the revision's home is the tools' store, this is a copy.
+#
+# The realm mounts it read-only. The only writer is the small pod below: it holds no secret and no game data and
+# reaches nothing but DNS, so the right to exec into it is only the right to put files here.
+# Nothing is picked up by itself: the realm reads one folder, named by ROW_CONTENT in realm.yaml. Choosing a revision
+# by content id, checking it and refusing a client without it are later row-server work.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: row-dev-revisions
+  namespace: row-dev
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme-scratch
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: row-dev-stage
+  namespace: row-dev
+  labels:
+    app.kubernetes.io/name: stage
+spec:
+  serviceName: row-dev-stage
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stage
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: stage
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      priorityClassName: ci-batch
+      terminationGracePeriodSeconds: 5
+      nodeSelector:
+        kubernetes.io/hostname: homelab-05   # the volume's node
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: stage
+          image: busybox:1.36
+          command: ["sleep", "infinity"]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: revisions
+              mountPath: /revisions
+      volumes:
+        - name: revisions
+          persistentVolumeClaim:
+            claimName: row-dev-revisions

@@ -1,0 +1,85 @@
+# The dev realm's own bus. Nothing outside the namespace reaches it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nats-conf
+  namespace: row-dev
+data:
+  nats.conf: |
+    server_name: row-dev-nats-1
+    http_port: 8222
+
+    jetstream {
+      store_dir: /data
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+  namespace: row-dev
+spec:
+  selector:
+    app.kubernetes.io/name: nats
+  ports:
+    - name: client
+      port: 4222
+      targetPort: 4222
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats
+  namespace: row-dev
+  labels:
+    app.kubernetes.io/name: nats
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nats
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nats
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      priorityClassName: ci-batch
+      nodeSelector:
+        kubernetes.io/hostname: homelab-05
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: nats
+          image: nats:2.14.8-alpine
+          args: ["-c", "/etc/nats/nats.conf"]
+          ports:
+            - name: client
+              containerPort: 4222
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: conf
+              mountPath: /etc/nats/nats.conf
+              subPath: nats.conf
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: conf
+          configMap:
+            name: nats-conf

@@ -1,0 +1,37 @@
+# row-dev: the RoW development realm for land-tool walks. Shares nothing with row-realm but read-only
+# image sources in the registry. Everything in it may be wiped at any time.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: row-dev
+  namespace: argocd
+  # Deleting this Application (or this file) deletes everything it made. That is the rollback.
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/AlverezYari/phillips-homelab.git
+    path: gitops/apps/row-dev
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: row-dev
+  ignoreDifferences:
+  # ESO defaults these fields server-side (same as row-realm.yaml).
+  - group: external-secrets.io
+    kind: ExternalSecret
+    jsonPointers:
+    - /spec/refreshInterval
+    - /spec/target/deletionPolicy
+    - /spec/data
+  # Git says 0 replicas (stopped). Starting it is a scale by hand, which a sync must not undo.
+  - group: apps
+    kind: StatefulSet
+    jsonPointers:
+    - /spec/replicas
+  syncPolicy:
+    # No automated sync: merging this file creates the Application and nothing else until a first sync by hand.
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true

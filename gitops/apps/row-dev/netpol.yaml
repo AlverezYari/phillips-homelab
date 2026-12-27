@@ -1,0 +1,131 @@
+# Default deny both ways, then only what the dev realm needs. No rule names row-realm, and row-realm's own default
+# deny has no rule for row-dev, so neither side can open a connection to the other.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: row-dev
+spec:
+  endpointSelector: {}
+  # An empty rule matches nothing: default deny in both directions (as in row-realm).
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: row-dev
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+# The realm: in from its own tailnet proxy only; out to its own database and bus only. No internet, no API server.
+# Which people and machines may reach the proxy is decided by the tailnet's access rules, not here.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: realm
+  namespace: row-dev
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: realm
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            tailscale.com/parent-resource: row-dev
+            tailscale.com/parent-resource-ns: row-dev
+      toPorts:
+        - ports:
+            - port: "3739"
+              protocol: TCP
+            - port: "8199"
+              protocol: TCP
+            - port: "8199"
+              protocol: UDP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: row-dev-pg
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: nats
+      toPorts:
+        - ports:
+            - port: "4222"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nats
+  namespace: row-dev
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nats
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: realm
+      toPorts:
+        - ports:
+            - port: "4222"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: row-dev-pg
+  namespace: row-dev
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: row-dev-pg
+  ingress:
+    # The CNPG operator talks to the instance manager.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: realm
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+  egress:
+    # The instance manager reads and updates its Cluster through the API server.
+    - toEntities:
+        - kube-apiserver
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: night-stop
+  namespace: row-dev
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: night-stop
+  egress:
+    - toEntities:
+        - kube-apiserver
