@@ -3,8 +3,12 @@
 #
 # The realm mounts it read-only. The only writer is the small pod below: it holds no secret and no game data and
 # reaches nothing but DNS, so the right to exec into it is only the right to put files here.
-# Nothing is picked up by itself: the realm reads one folder, named by ROW_CONTENT in realm.yaml. Choosing a revision
-# by content id, checking it and refusing a client without it are later row-server work.
+# The realm follows the file /revisions/active (ROW_REALM_REVISIONS in realm.yaml): one line, the full content id of
+# the folder to stand on. It reads the file once, at start, and checks that the folder's content still has that id.
+# With no `active`, an absent folder or a changed one it refuses to start. A client must name the same id before it
+# gets the character list.
+# To switch, with the realm stopped: put the whole folder in, write the id to a temporary file in /revisions, then
+# rename it to `active`. Never edit a folder in place. To go back, name the earlier folder again the same way.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

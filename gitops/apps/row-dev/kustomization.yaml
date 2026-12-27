@@ -1,4 +1,5 @@
-# row-dev: one realm process hosting map 0, its Postgres, its bus, a revisions volume and a tailnet address.
+# row-dev: one realm process hosting the staged revision's maps, its Postgres, its bus, a revisions volume and a
+# tailnet address.
 # No `namespace:` transformer here: it would also stamp the cluster-scoped ProxyClass. Every file names its own.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -18,10 +19,11 @@ resources:
 # A separate pin from row-realm's, on purpose. row-server's bin/row-release edits only
 # apps/row-realm/kustomization.yaml, so a live release never moves this realm in the middle of a walk, and a tools
 # build can run here without touching the live pin. Move the first three together: the realm image refuses any spell
-# record but the one its commit was tested against. Copied from row-realm release 72.
+# record but the one its commit was tested against. All three are what row-server's bin/row-release names for
+# server commit e1a13dc5 (its dry run, 2026-12-27); the record and the seed are the same as before.
 images:
   - name: zot.phillips-homelab.net/row/realm
-    digest: sha256:41d303041362144c8ce84ccb01c48b03b777db55f91ff92b1243338813df2a62   # server d3a636d1
+    digest: sha256:5ae726f3db808ee1f05f0d0a1dda92843cf915cae3d7ee2e6dac93bcc7afc131   # server e1a13dc5
   - name: zot.phillips-homelab.net/row-private/spell-record
     newTag: b71309-846443078e692481
   - name: zot.phillips-homelab.net/row-private/world-seed
