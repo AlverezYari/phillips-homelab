@@ -1,5 +1,6 @@
 # row-dev-realm: login server and realm in one pod, as in row-realm, minus the sidecar, the release server and the
-# metrics scrape. The realm process hosts its map workers itself; here exactly one, map 0 (Eastern Kingdoms).
+# metrics scrape. The realm process hosts its map workers itself; here one for each map of the staged
+# revision it follows (ROW_REALM_REVISIONS below).
 #
 # STOPPED in git (replicas: 0); start it with a scale. ci-batch is the cluster's lowest priority: it never evicts
 # anything and is the first to go when the node is full.
@@ -18,12 +19,18 @@ data:
   # 10.0.0.0/8 "local" rule would hand the desktop an in-cluster address it cannot reach.
   ROW_REALM_ADDRESS: "row-dev:8199"
   ROW_REALM_UDP: "1"              # as live, so a walk feels the same
+  # The realm stands on the staged revision that /revisions/active names (row-server docs/standalone-realm.md, "Walking
+  # a staged development world"). Read once, at start: to change revision, stop the realm, replace `active`, start it.
+  # It REFUSES TO START when `active` is missing, names a folder that is not there, or names one whose content
+  # changed; it never falls back to the image's own content. Leave ROW_REALM_WORKERS unset: it refuses that too.
+  ROW_REALM_REVISIONS: "/revisions"
+  # Not used while ROW_REALM_REVISIONS is set (the maps come from the revision); nor is ROW_CONTENT below. Both are
+  # what the realm goes back to, map 0 on the image's own content, if that line is taken out.
   ROW_REALM_MAPS: "0"
   ROW_REALM_WORLD_SCHEMA: "world"
   ROW_NATS: "nats://nats:4222"
   ROW_WORLD_SEED: "/world-seed/row-world-seed"
-  # The image's own content. To stand on a staged revision, point this at that ONE folder, /revisions/<content id>
-  # (never at /revisions itself), and set ROW_REALM_MAPS to the revision's own map number.
+  # The image's own content. Not used while ROW_REALM_REVISIONS is set, see above.
   ROW_CONTENT: "/opt/row/content"
   ROW_ENCOUNTERS: "/opt/row/encounters"
   ROW_REALM_ERA_DIR: "/opt/row/eras"
