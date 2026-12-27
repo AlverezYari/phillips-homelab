@@ -50,8 +50,9 @@ roleRef:
   kind: Role
   name: row-coordinator
 ---
-# row-realm: watch a rollout and read its logs; exec into the realm (content reports, admin socket) and the
-# database (read-only queries, pg_dump backups). No writes to workloads.
+# row-realm: watch a rollout and read its logs. No exec into the realm or the database (removed 2026-12-26: exec
+# is not read-only, since a shell in either pod can read its environment and write its data, and no coordinator
+# script used it). Exec there stays on Casey's own credentials. No writes to workloads.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -61,10 +62,6 @@ rules:
   - apiGroups: [""]
     resources: ["pods", "pods/log"]
     verbs: ["get", "list", "watch"]
-  - apiGroups: [""]
-    resources: ["pods/exec"]
-    resourceNames: ["row-realm3-0", "row-pg-1"]
-    verbs: ["create"]
   - apiGroups: ["apps"]
     resources: ["statefulsets"]
     resourceNames: ["row-realm3"]
