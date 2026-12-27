@@ -3,7 +3,8 @@
 #
 # The realm mounts it read-only. The only writer is the small pod below: it holds no secret and no game data and
 # reaches nothing but DNS, so the right to exec into it is only the right to put files here.
-# The server does not read this folder yet: loading a revision by content id is a later row-server change.
+# Nothing is picked up by itself: the realm reads one folder, named by ROW_CONTENT in realm.yaml. Choosing a revision
+# by content id, checking it and refusing a client without it are later row-server work.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

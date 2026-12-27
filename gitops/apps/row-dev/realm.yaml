@@ -22,6 +22,8 @@ data:
   ROW_REALM_WORLD_SCHEMA: "world"
   ROW_NATS: "nats://nats:4222"
   ROW_WORLD_SEED: "/world-seed/row-world-seed"
+  # The image's own content. To stand on a staged revision, point this at that ONE folder, /revisions/<content id>
+  # (never at /revisions itself), and set ROW_REALM_MAPS to the revision's own map number.
   ROW_CONTENT: "/opt/row/content"
   ROW_ENCOUNTERS: "/opt/row/encounters"
   ROW_REALM_ERA_DIR: "/opt/row/eras"
@@ -118,8 +120,8 @@ spec:
           volumeMounts:
             - name: world-seed
               mountPath: /world-seed
-        # The walker's account, made where the database lacks it (first start, and after each wipe), with GM level 2
-        # on realm 9 only, for going straight to a marked spot. Also waits for Postgres: it fails and is retried.
+        # The walker's account, made where the database lacks it (first start, and after each wipe). An ordinary
+        # player, no GM level. Also waits for Postgres: it fails and is retried.
         - name: account
           image: zot.phillips-homelab.net/row/realm
           command:
@@ -129,7 +131,6 @@ spec:
               if out=$(row-auth create-account "$WALK_USER" "$WALK_PASS" 2>&1); then echo "account made"
               elif [[ $out == *"already exists"* ]]; then echo "account is there"
               else echo "$out"; exit 1; fi
-              row-auth set-gm "$WALK_USER" 2 9
           env:
             - name: WALK_USER
               value: DEVWALK

@@ -1,4 +1,4 @@
-# Stops the dev realm at 2:40 AM Central if someone left it running: nothing may load the cluster between 2:50 and
+# Stops the dev realm at 2:40 and again at 2:50 AM Central if someone left it running: nothing may load the cluster between 2:50 and
 # 3:40 AM, and the 3:00 AM nightly runs on this same node. Scales the two StatefulSets to 0; it can do nothing else.
 apiVersion: v1
 kind: ServiceAccount
@@ -41,7 +41,7 @@ metadata:
   name: night-stop
   namespace: row-dev
 spec:
-  schedule: "40 2 * * *"
+  schedule: "40,50 2 * * *"   # twice: the second catches a failed first run or a late start
   timeZone: America/Chicago
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 300
