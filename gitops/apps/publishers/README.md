@@ -63,7 +63,7 @@ realm with a non-expiring token instead of Casey's OIDC login (which expired ove
 | Namespace   | Grants | Used by |
 |-------------|--------|---------|
 | `loops`     | `pods`, `pods/log` get and `pods/exec` create, all on `row-sol` only | briefs, chain scripts, STATUS, client builds in the Sol pod |
-| `row-realm` | `pods`, `pods/log` get/list/watch; `pods/exec` create on `row-realm3-0` and `row-pg-1`; `statefulsets` get on `row-realm3` | rollout checks, startup logs, content reports, read-only SQL and `pg_dump` backups |
+| `row-realm` | `pods`, `pods/log` get/list/watch; `statefulsets` get on `row-realm3` | rollout checks, startup logs, content reports, read-only SQL and `pg_dump` backups |
 
 Not granted: realm deploys (`kubectl apply -k row-realm`), deleting pods, secrets, anything cluster-wide.
 Caveat: exec into `row-pg-1` is a shell in the database pod, so it can write the database; the coordinator's rules
