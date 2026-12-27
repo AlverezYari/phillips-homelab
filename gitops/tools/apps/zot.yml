@@ -63,7 +63,8 @@ spec:
                     "row-private/spell-record": {
                       "policies": [
                         { "users": ["row-ci"], "actions": ["read","create","update"] },
-                        { "users": ["row-realm"], "actions": ["read"] }
+                        { "users": ["row-realm"], "actions": ["read"] },
+                        { "users": ["row-dev"], "actions": ["read"] }
                       ],
                       "defaultPolicy": [],
                       "anonymousPolicy": []
@@ -71,7 +72,16 @@ spec:
                     "row-private/world-seed": {
                       "policies": [
                         { "users": ["row-ci"], "actions": ["read","create","update"] },
-                        { "users": ["row-realm"], "actions": ["read"] }
+                        { "users": ["row-realm"], "actions": ["read"] },
+                        { "users": ["row-dev"], "actions": ["read"] }
+                      ],
+                      "defaultPolicy": [],
+                      "anonymousPolicy": []
+                    },
+                    "row-private/test-data-seed": {
+                      "policies": [
+                        { "users": ["row-ci"], "actions": ["read","create","update"] },
+                        { "users": ["row-dev"], "actions": ["read"] }
                       ],
                       "defaultPolicy": [],
                       "anonymousPolicy": []
