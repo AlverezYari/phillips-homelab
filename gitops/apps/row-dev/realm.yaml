@@ -1,0 +1,242 @@
+# row-dev-realm: login server and realm in one pod, as in row-realm, minus the sidecar, the release server and the
+# metrics scrape. The realm process hosts its map workers itself; here exactly one, map 0 (Eastern Kingdoms).
+#
+# STOPPED in git (replicas: 0); start it with a scale. ci-batch is the cluster's lowest priority: it never evicts
+# anything and is the first to go when the node is full.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: row-dev-realm-env
+  namespace: row-dev
+data:
+  ROW_REALM_BIND: "0.0.0.0:8199"
+  ROW_REALM_ID: "9"               # the live realm is 3
+  ROW_REALM_NAME: "RoW Dev"
+  ROW_REALM_TIMEZONE: "America/Chicago"
+  # The tailnet name, not a 100.x number: RoW's client resolves names, so nothing here changes with the device's
+  # address. No ROW_REALM_LOCAL_*: every player arrives from the proxy pod's 10.x address, and row-realm's
+  # 10.0.0.0/8 "local" rule would hand the desktop an in-cluster address it cannot reach.
+  ROW_REALM_ADDRESS: "row-dev:8199"
+  ROW_REALM_UDP: "1"              # as live, so a walk feels the same
+  ROW_REALM_MAPS: "0"
+  ROW_REALM_WORLD_SCHEMA: "world"
+  ROW_NATS: "nats://nats:4222"
+  ROW_WORLD_SEED: "/world-seed/row-world-seed"
+  ROW_CONTENT: "/opt/row/content"
+  ROW_ENCOUNTERS: "/opt/row/encounters"
+  ROW_REALM_ERA_DIR: "/opt/row/eras"
+  # The live realm's numbers, so speed and stats match.
+  ROW_REALM_FOREVER_NUMBERS: "1"
+  ROW_REALM_FOREVER_PLAYER_STATS: "expected"
+  ROW_SPELLS: "/spell-record/row-spells-71309"
+  ROW_SPELLS_BUILD: "71309"
+  # Links made by the init container game-layout into the read-only private image.
+  ROW_GAME: "/game/3.3.5a"
+  ROW_COLLISION_DIR: "/game/row-collision"
+  ROW_DATA: "/game/data"
+  ROW_FOREVER_DIR: "/game/forever/out"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: row-dev-realm
+  namespace: row-dev
+  labels:
+    app.kubernetes.io/name: realm
+spec:
+  serviceName: row-dev
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: realm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: realm
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      priorityClassName: ci-batch
+      terminationGracePeriodSeconds: 60
+      # homelab-05: not the live realm's node, and one of the two with nvme-scratch. To move the dev realm, change this
+      # line here and in pg.yaml, nats.yaml and revisions.yaml (homelab-04 is the only other choice).
+      nodeSelector:
+        kubernetes.io/hostname: homelab-05
+      imagePullSecrets:
+        - name: zot-row-dev-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      initContainers:
+        # The private image has one folder per group (row-server ci/test-data/seed); the realm wants the live layout.
+        - name: game-layout
+          image: zot.phillips-homelab.net/row/realm
+          command:
+            - bash
+            - -ec
+            - |
+              for d in client-mpq client-collision server-dbc game-forever; do test -d /private/$d; done
+              rm -rf /game/*
+              mkdir -p /game/3.3.5a /game/data
+              ln -s /private/client-mpq /game/3.3.5a/Data
+              ln -s /private/client-collision /game/row-collision
+              ln -s /private/server-dbc /game/data/dbc
+              ln -s /private/game-forever /game/forever
+          resources: &small
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          securityContext: &locked
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: private
+              mountPath: /private
+              readOnly: true
+            - name: game
+              mountPath: /game
+        # Both copied as in row-realm.
+        - name: spell-record
+          image: zot.phillips-homelab.net/row-private/spell-record
+          command: ["sh", "-c", "rm -rf /spell-record/* && cp -R /row-spells-* /spell-record/ && ls -d /spell-record/row-spells-*"]
+          resources: *small
+          securityContext: *locked
+          volumeMounts:
+            - name: spell-record
+              mountPath: /spell-record
+        - name: world-seed
+          image: zot.phillips-homelab.net/row-private/world-seed
+          command: ["sh", "-c", "rm -rf /world-seed/* && cp -R /row-world-seed /world-seed/ && test -s /world-seed/row-world-seed/MANIFEST.tsv"]
+          resources: *small
+          securityContext: *locked
+          volumeMounts:
+            - name: world-seed
+              mountPath: /world-seed
+        # The walker's account, made where the database lacks it (first start, and after each wipe), with GM level 2
+        # on realm 9 only, for going straight to a marked spot. Also waits for Postgres: it fails and is retried.
+        - name: account
+          image: zot.phillips-homelab.net/row/realm
+          command:
+            - bash
+            - -c
+            - |
+              if out=$(row-auth create-account "$WALK_USER" "$WALK_PASS" 2>&1); then echo "account made"
+              elif [[ $out == *"already exists"* ]]; then echo "account is there"
+              else echo "$out"; exit 1; fi
+              row-auth set-gm "$WALK_USER" 2 9
+          env:
+            - name: WALK_USER
+              value: DEVWALK
+            - name: WALK_PASS
+              valueFrom: { secretKeyRef: { name: row-dev-account, key: password } }
+            - name: ROW_AUTH_DB
+              value: "none"
+            - name: ROW_AUTH_PG
+              valueFrom: { secretKeyRef: { name: row-dev-pg-app, key: uri } }
+          resources: *small
+          securityContext: *locked
+      containers:
+        - name: row-realm
+          image: zot.phillips-homelab.net/row/realm
+          command: ["row-realm"]
+          envFrom:
+            - configMapRef:
+                name: row-dev-realm-env
+          env:
+            - name: ROW_REALM_PG
+              valueFrom: { secretKeyRef: { name: row-dev-pg-app, key: uri } }
+          ports:
+            - name: world
+              containerPort: 8199
+            - name: world-udp
+              containerPort: 8199
+              protocol: UDP
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          startupProbe:
+            tcpSocket: { port: world }
+            periodSeconds: 5
+            failureThreshold: 120    # 10 min: the first start after a wipe also fills the whole world from the seed
+          readinessProbe:
+            tcpSocket: { port: world }
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext: *locked
+          volumeMounts:
+            - name: private
+              mountPath: /private
+              readOnly: true
+            - name: game
+              mountPath: /game
+              readOnly: true
+            - name: revisions
+              mountPath: /revisions
+              readOnly: true
+            - name: spell-record
+              mountPath: /spell-record
+              readOnly: true
+            - name: world-seed
+              mountPath: /world-seed
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+        - name: row-auth
+          image: zot.phillips-homelab.net/row/realm
+          command: ["row-auth"]
+          env:
+            - name: ROW_AUTH_BIND
+              value: "0.0.0.0:3739"
+            - name: ROW_AUTH_DB
+              value: "none"
+            - name: ROW_AUTH_PG
+              valueFrom: { secretKeyRef: { name: row-dev-pg-app, key: uri } }
+            - name: ROW_AUTH_REALMS
+              value: "9"
+          ports:
+            - name: auth
+              containerPort: 3739
+          resources: *small
+          readinessProbe:
+            tcpSocket: { port: auth }
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext: *locked
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # The private game data, read-only, straight from the protected registry repository Casey already seeded for
+        # the server's tests (row-server ci/test-data/manifest.json at d3a636d1): the client archives, the collision
+        # bakes made from them, the DBC files and the Forever tables, 16.8 GiB. No volume is filled and nothing is
+        # uploaded; the node's image store keeps a pulled copy. Kustomize's images: does not reach this field.
+        # row-realm's own volume cannot be used: only its namespace may claim it and only one node may hold it.
+        - name: private
+          image:
+            reference: zot.phillips-homelab.net/row-private/test-data-seed:s-2800e8e8a035cc98
+            pullPolicy: IfNotPresent
+        - name: game
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: revisions
+          persistentVolumeClaim:
+            claimName: row-dev-revisions
+        - name: spell-record
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: world-seed
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

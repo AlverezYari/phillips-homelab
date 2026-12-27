@@ -1,0 +1,29 @@
+# row-dev: one realm process hosting map 0, its Postgres, its bus, a revisions volume and a tailnet address.
+# No `namespace:` transformer here: it would also stamp the cluster-scoped ProxyClass. Every file names its own.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - netpol.yaml
+  - secrets.yaml
+  - pg.yaml
+  - nats.yaml
+  - revisions.yaml
+  - front-door.yaml
+  - realm.yaml
+  - night-stop.yaml
+  # OFF: rights for the lead's row-coordinator account. Casey turns this on, whole or in part (three blocks in the file).
+  # - lead-access.yaml
+
+# A separate pin from row-realm's, on purpose. row-server's bin/row-release edits only
+# apps/row-realm/kustomization.yaml, so a live release never moves this realm in the middle of a walk, and a tools
+# build can run here without touching the live pin. Move the first three together: the realm image refuses any spell
+# record but the one its commit was tested against. Copied from row-realm release 72.
+images:
+  - name: zot.phillips-homelab.net/row/realm
+    digest: sha256:41d303041362144c8ce84ccb01c48b03b777db55f91ff92b1243338813df2a62   # server d3a636d1
+  - name: zot.phillips-homelab.net/row-private/spell-record
+    newTag: b71309-846443078e692481
+  - name: zot.phillips-homelab.net/row-private/world-seed
+    newTag: af089543d9dfb-d4d664489938683e

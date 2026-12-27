@@ -1,0 +1,54 @@
+# The desktop's way in: a tailnet device `row-dev`, made by the tailscale operator (as tipoff and grafana are).
+# No sidecar, so no auth key, no privileged pod and no host port: row-realm's sidecar keeps 41641 on its node.
+# The operator keeps the device's key in namespace `tailscale`, so a wipe of row-dev's data keeps the address.
+#
+# Ports differ from the live realm's 3729/8099 so that a mistyped address reaches neither realm by accident. The
+# service port must equal the pod's: the realm list and the UDP offer hand the client the pod's own number.
+apiVersion: v1
+kind: Service
+metadata:
+  name: row-dev
+  namespace: row-dev
+  labels:
+    app.kubernetes.io/name: realm
+  annotations:
+    tailscale.com/expose: "true"
+    tailscale.com/hostname: row-dev
+    tailscale.com/proxy-class: row-dev
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: realm
+  ports:
+    - name: auth
+      port: 3739
+      targetPort: 3739
+      protocol: TCP
+    - name: world
+      port: 8199
+      targetPort: 8199
+      protocol: TCP
+    - name: world-udp
+      port: 8199
+      targetPort: 8199
+      protocol: UDP
+---
+# Cluster-scoped, used only by the Service above. The MTU is row-realm's finding: pod eth0 is 1280 here, and
+# WireGuard's overhead on 1280-byte packets cut tailnet throughput to about 150 KB/s; 1200 fits.
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: row-dev
+spec:
+  statefulSet:
+    pod:
+      tailscaleContainer:
+        env:
+          - name: TS_DEBUG_MTU
+            value: "1200"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi

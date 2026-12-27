@@ -1,0 +1,10 @@
+# No privileged pods: the tailnet proxy is the operator's and runs in namespace `tailscale`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: row-dev
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/warn: baseline
+    app.kubernetes.io/part-of: row-dev

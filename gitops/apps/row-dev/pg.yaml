@@ -1,0 +1,40 @@
+# row-dev-pg: a throwaway Postgres on node-local scratch. No backups, on purpose. CNPG generates the password
+# (Secret row-dev-pg-app). Deleting this Cluster deletes its data; the next sync makes an empty one.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: row-dev-pg
+  namespace: row-dev
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.6-system-trixie   # as row-realm's
+  instances: 1
+  enablePDB: false
+  enableSuperuserAccess: false
+  priorityClassName: ci-batch
+  bootstrap:
+    initdb:
+      database: rowdev
+      owner: rowdev
+      encoding: UTF8
+      localeCType: C
+      localeCollate: C
+      # An empty world the realm accepts as its own: its content_log table is what marks it (row-server
+      # crates/row-world/src/content.rs, OWNED_SQL). At its first start the realm adds every content table from the
+      # pinned world seed. No dump of the live database is involved.
+      postInitApplicationSQL:
+        - CREATE SCHEMA world AUTHORIZATION rowdev
+        - CREATE TABLE world.content_log (seq bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), what text NOT NULL, detail jsonb NOT NULL DEFAULT '{}')
+        - ALTER TABLE world.content_log OWNER TO rowdev
+  storage:
+    size: 5Gi
+    storageClass: nvme-scratch
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  affinity:
+    nodeSelector:
+      kubernetes.io/hostname: homelab-05
