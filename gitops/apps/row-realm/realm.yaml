@@ -183,9 +183,17 @@ spec:
       serviceAccountName: row-realm3
       # drain 20 s (ROW_REALM_DRAIN_SECS default) plus the final saves and tailscaled shutdown.
       terminationGracePeriodSeconds: 90
-      # homelab-04 (Casey's decision): preferred; homelab-03 fallback. Never homelab-01/02.
+      # homelab-04 (Casey's decision): preferred; homelab-05 fallback (the other large node).
+      # Never the 16 GB mini PCs: homelab-01/02/03 are excluded outright, so with both large
+      # nodes down the realm waits (Pending) instead of starting on a node it does not fit.
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["homelab-04", "homelab-05"]
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -198,7 +206,7 @@ spec:
                 matchExpressions:
                   - key: kubernetes.io/hostname
                     operator: In
-                    values: ["homelab-03"]
+                    values: ["homelab-05"]
       imagePullSecrets:
         - name: zot-row-pull
       # No pod-level runAsNonRoot: the tailscale sidecar must run as root (NET_ADMIN + /dev/net/tun).
@@ -500,9 +508,15 @@ spec:
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: zot-row-pull
-      # The realm's own node preference (homelab-04, then homelab-03): the pull is tried where the realm runs.
+      # The realm's own node rule (homelab-04, then homelab-05): the pull is tried where the realm runs.
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["homelab-04", "homelab-05"]
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -515,7 +529,7 @@ spec:
                 matchExpressions:
                   - key: kubernetes.io/hostname
                     operator: In
-                    values: ["homelab-03"]
+                    values: ["homelab-05"]
       containers:
         - name: spell-record
           image: zot.phillips-homelab.net/row-private/spell-record   # tag: kustomization.yaml images:
