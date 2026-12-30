@@ -42,7 +42,7 @@ resources:
 # and the realm refuses to start on any record but the one its image names.
 images:
   - name: zot.phillips-homelab.net/row/realm
-    digest: sha256:8dc88aafa8546494e8b13a3b3942e7df64957a650dbb861fe638c55f0767ab8c   # 2026-12-29 server d3092056, built by CI (release 87)
+    digest: sha256:b31fd0f07c0f12cff62eb7eef1a9b81c3a176340fd12784acfdebd1ca8a701af   # 2026-12-29 server 3522a5c2, built by CI (release 88)
   - name: zot.phillips-homelab.net/row-private/spell-record
     newTag: b71309-846443078e692481   # 2026-12-26 spell record build 71309, MANIFEST.tsv sha256 7d6e1807ba4a, server e9e597f1 (release 68)
   - name: zot.phillips-homelab.net/row-private/world-seed
